@@ -29,12 +29,13 @@ export function nodeTransport(url, { headers, signal }) {
   return new Promise((resolve, reject) => {
     const req = (url.protocol === 'https:' ? https : http).get(url, { headers, signal, agent: false, lookup: guardedLookup }, async (res) => {
       try {
-        const decoder = DECODERS[res.headers['content-encoding']]?.();
+        const encoding = res.headers['content-encoding'];
+        const decoder = Object.hasOwn(DECODERS, encoding ?? '') ? DECODERS[encoding]() : null;
         if (decoder) res.on('error', (e) => decoder.destroy(e));
         const body = await readCapped(decoder ? res.pipe(decoder) : res);
         res.destroy();
         resolve({ status: res.statusCode, headers: { get: (n) => [res.headers[n]].flat().join(', ') || null }, ...body });
-      } catch (e) { reject(e); }
+      } catch (e) { res.destroy(); reject(e); }
     });
     req.on('error', reject);
   });

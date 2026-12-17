@@ -9,7 +9,14 @@ const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 http.createServer(async (req, res) => {
   // Refuse other Host names so a rebinding web page cannot drive the local server.
   if (!hosts.has(req.headers.host)) return res.writeHead(403).end();
-  const response = await handle(new Request(new URL(req.url, `http://${req.headers.host}`), { method: req.method }), nodeTransport);
-  res.writeHead(response.status, Object.fromEntries(response.headers));
-  res.end(await response.text());
+  // Anything a caller can send (TRACE, an odd path) must get a status, never crash the process.
+  try {
+    if (req.method !== 'GET') return res.writeHead(405).end();
+    const response = await handle(new Request(`http://${req.headers.host}${req.url}`), nodeTransport);
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.end(await response.text());
+  } catch {
+    if (!res.headersSent) res.writeHead(400);
+    res.end();
+  }
 }).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}`));

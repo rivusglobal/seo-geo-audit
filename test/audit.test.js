@@ -32,6 +32,10 @@ test('HTML reader: comments, scripts and quoted ">" do not leak', () => {
   const t = Date.now();
   parseHtml('<a '.repeat(200000));
   assert.ok(Date.now() - t < 2000);
+  const many = Date.now();
+  const big = parseHtml('<p>a</p><tr>b</tr>'.repeat(110_000));
+  assert.equal(big.paragraphs.length, 110_000);
+  assert.ok(Date.now() - many < 4000);
 });
 
 test('research page gets the trading section; gaps are reported with fixes', async () => {
