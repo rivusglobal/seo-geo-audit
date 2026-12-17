@@ -1,0 +1,11 @@
+{
+  "name": "seo-geo-audit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One-page SEO + GEO (AI answer engine) audit: CLI, web page and agent skill",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "seo-geo-audit": "cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test", "start": "node serve.js" }
+}

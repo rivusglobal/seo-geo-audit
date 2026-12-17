@@ -1,0 +1,5 @@
+{
+  "name": "seo-geo-audit",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01"
+}
