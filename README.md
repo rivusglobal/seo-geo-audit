@@ -22,7 +22,7 @@ As a Cloudflare Worker: `npx wrangler dev` locally, `npx wrangler deploy` to hos
 
 - **SEO**: status, HTTPS, noindex, robots.txt (Googlebot), sitemap, title, description, canonical, headings, JSON-LD, internal links, viewport, language, image alt.
 - **GEO**: AI search and user-fetch crawlers in robots.txt, the server's answer to AI user agents, text present without JavaScript, answer-first opening, quotable tables; on articles also date, author and source links.
-- **Trading research** (only on pages that look like a backtest or research page, or with `--trading` / `trading=1`): simulated / not-advice label, fees, slippage, date range, out-of-sample period, buy and hold, drawdown beside return, author and date.
+- **Trading research** (only on pages that report test results, meaning a results table or stated values for two or more metrics, or with `--trading` / `trading=1`): simulated / not-advice label, fees, slippage, date range, out-of-sample period, buy and hold, drawdown beside return, author and date.
 
 Not scored: AI *training* crawler access (your choice) and `llms.txt` (little measured effect).
 

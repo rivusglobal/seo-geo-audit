@@ -14,7 +14,7 @@ const site = (files) => async (url, { headers }) => {
 const lead = 'This strategy returned less than buy and hold but had a much smaller worst drawdown over the tested period.';
 const research = `<html lang="en"><head><title>Moving average backtest on an index fund</title></head><body><h1>Backtest</h1><p>${lead}</p>
 <p>Sharpe 0.5. Tested 2010-01-01 to 2020-12-31 with 2 bps fee. Simulated results, not investment advice.</p>
-<table><tr><th>Total return</th><th>Max drawdown</th></tr></table></body></html>`;
+<table><tr><th>Total return</th><th>Max drawdown</th></tr><tr><td>+12.5%</td><td>8.1%</td></tr></table></body></html>`;
 
 test('robots.txt: specific group wins, longest rule wins, wildcards', () => {
   const r = parseRobots('User-agent: *\nDisallow: /\n\nUser-agent: GPTBot\nDisallow: /private\nAllow: /private/ok$\nDisallow: /*.pdf');
@@ -56,6 +56,19 @@ test('plain page: no trading section unless asked', async () => {
 test('marketing copy with trading words is not treated as research', async () => {
   const transport = site({ '/': '<h1>Backtest tool</h1><p>See Sharpe and max drawdown for every backtest.</p>' });
   assert.equal((await audit('example.com', { transport })).scores.trading, null);
+});
+
+test('a docs page that mentions backtesting and pass marks is not research', async () => {
+  const docs = `<h1>run_backtest</h1><p>Runs a backtest and returns Sharpe, max drawdown, total return and win rate.</p>
+<p>Promotion needs Sharpe >= 1.0 and max drawdown <= 15%.</p>
+<table><tr><th>Field</th><th>Meaning</th></tr><tr><td>sharpe</td><td>Sharpe ratio</td></tr><tr><td>max_drawdown</td><td>Worst fall</td></tr></table>`;
+  const r = await audit('https://example.com/docs/run-backtest/', { transport: site({ '/docs/run-backtest/': docs }) });
+  assert.equal(r.scores.trading, null);
+});
+
+test('results stated in prose count, with years between metric and value', async () => {
+  const transport = site({ '/': '<p>Total return, 2010-2026 +164.58%. Max drawdown, 2010-2026 21.84%.</p>' });
+  assert.notEqual((await audit('example.com', { transport })).scores.trading, null);
 });
 
 test('blocked bots, refused user agents and noindex', async () => {

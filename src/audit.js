@@ -143,8 +143,7 @@ export async function audit(input, { transport, trading } = {}) {
   const hasLlms = llms.status === 200 && !/^\s*</.test(llms.body);
   geo('llms-txt', 0, 'info', 'llms.txt (not scored: little measured effect)', hasLlms ? 'Present.' : 'Absent.');
 
-  // Trading words alone also match marketing pages; require an article or a table of results too.
-  const isResearch = looksLikeResearch(doc.text) && (article || doc.rows.some((r) => /sharpe|draw-?down|return|CAGR/i.test(r)));
+  const isResearch = looksLikeResearch(doc);
   if (trading ?? isResearch) out.push(...tradingChecks({ text: doc.text, rows: doc.rows, hasDate, hasAuthor }));
 
   return report(page, url, out);
