@@ -82,12 +82,50 @@ test('blocked bots, refused user agents and noindex', async () => {
   assert.match(r.findings.find((f) => f.id === 'ai-user-agents').detail, /ClaudeBot \(403\)/);
 });
 
-test('API: serves the page, returns JSON, refuses internal targets', async () => {
+test('API: serves the page, returns JSON, refuses internal targets and self-audits', async () => {
   const transport = site({ '/': '<h1>x</h1>' });
   const call = (path) => handle(new Request(`http://app.test${path}`), transport);
   assert.match(await (await call('/')).text(), /SEO \+ GEO/);
-  assert.equal((await (await call('/api/audit?url=https://example.com')).json()).url, 'https://example.com/');
+  const ok = await call('/api/audit?url=https://example.com');
+  assert.equal(ok.headers.get('cache-control'), 'no-store');
+  assert.equal((await ok.json()).url, 'https://example.com/');
   const bad = await call('/api/audit?url=http://127.0.0.1/');
   assert.equal(bad.status, 400);
   assert.match((await bad.json()).error, /Blocked/);
+  const self = await call('/api/audit?url=https://app.test/');
+  assert.equal(self.status, 400);
+  assert.match((await self.json()).error, /Blocked/);
+
+  // Redirect back to the audit host itself must also be refused.
+  const redirSelf = await handle(
+    new Request('https://audit.example.org/api/audit?url=https://example.com/'),
+    async () => ({ status: 302, headers: new Headers({ location: 'https://audit.example.org/api/audit?url=https://example.com' }), body: '' }),
+  );
+  assert.equal(redirSelf.status, 400);
+  assert.match((await redirSelf.json()).error, /Blocked/);
+});
+
+test('UA probes request zero body bytes and are skipped on non-200 pages', async () => {
+  const seen = [];
+  const transport = async (url, { headers, maxBytes }) => {
+    seen.push({ path: url.pathname, ua: headers['user-agent'], maxBytes });
+    if (url.pathname === '/ok') return { status: 200, body: '<h1>Ok</h1>', headers: new Headers({ 'content-type': 'text/html' }) };
+    return { status: 404, body: '<h1>Missing</h1>', headers: new Headers({ 'content-type': 'text/html' }) };
+  };
+  await audit('https://example.com/ok', { transport });
+  const probes = seen.filter((r) => r.path === '/ok' && r.ua !== 'seo-geo-audit/0.1');
+  assert.equal(probes.length, 5);
+  assert.ok(probes.every((r) => r.maxBytes === 0));
+
+  seen.length = 0;
+  await audit('https://example.com/missing', { transport });
+  const skipped = seen.filter((r) => r.path === '/missing' && r.ua !== 'seo-geo-audit/0.1');
+  assert.equal(skipped.length, 0);
+});
+
+test('HTML attributes use null-prototype objects', () => {
+  const d = parseHtml('<a toString="val" constructor="c" href="/ok">link</a>');
+  assert.equal(Object.getPrototypeOf(d.tags[0].attrs), null);
+  assert.equal(d.tags[0].attrs.tostring, 'val');
+  assert.equal(d.tags[0].attrs.href, '/ok');
 });

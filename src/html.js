@@ -12,7 +12,7 @@ export const decode = (s) => s.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,8});/
 const squash = (s) => decode(s).replace(/\s+/g, ' ').trim();
 
 function attributes(source) {
-  const attrs = {};
+  const attrs = Object.create(null);
   for (const m of source.matchAll(/([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
     attrs[m[1].toLowerCase()] ??= decode(m[2] ?? m[3] ?? m[4] ?? '');
   }

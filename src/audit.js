@@ -17,11 +17,20 @@ const PROBES = {
 const words = (s) => (s ? s.split(/\s+/).length : 0);
 const check = (area, id, weight, status, title, detail, fix = '') => ({ area, id, weight, status, title, detail, fix: status === 'pass' ? '' : fix });
 
+const ROBOTS_MAX_BYTES = 512_000;
+const LLMS_MAX_BYTES = 64_000;
+const MAX_JSONLD_NODES = 5_000;
+
+export function normalizeAuditInput(input) {
+  const trimmed = String(input ?? '').trim();
+  return /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
 function jsonLdNodes(blocks) {
   const nodes = [];
   let invalid = 0;
   const walk = (v, depth) => {
-    if (depth > 20 || !v || typeof v !== 'object') return;
+    if (depth > 20 || nodes.length >= MAX_JSONLD_NODES || !v || typeof v !== 'object') return;
     if (!Array.isArray(v)) nodes.push(v);
     for (const child of Object.values(v)) walk(child, depth + 1);
   };
@@ -31,21 +40,24 @@ function jsonLdNodes(blocks) {
   return { nodes, invalid };
 }
 
-export async function audit(input, { transport, trading } = {}) {
-  const raw = /^[a-z][a-z0-9+.-]*:/i.test(input.trim()) ? input.trim() : `https://${input.trim()}`;
+export async function audit(input, { transport, trading, blockedHosts } = {}) {
+  const raw = normalizeAuditInput(input);
   const signal = AbortSignal.timeout(30_000);
-  const get = (url, userAgent) => safeFetch(url, transport, { signal, userAgent });
-  const tryGet = (url, userAgent) => get(url, userAgent).catch((e) => ({ status: 0, body: '', error: e.message }));
+  const get = (url, opts = {}) => safeFetch(url, transport, { signal, blockedHosts, ...opts });
+  const tryGet = (url, opts) => get(url, opts).catch((e) => ({ status: 0, body: '', error: e.message }));
 
   const page = await get(raw);
   const url = new URL(page.url);
   const type = page.headers.get('content-type') ?? '';
   if (page.status === 200 && type && !/html/i.test(type)) throw new Error(`Not an HTML page (${type})`);
 
+  const probeCalls = page.status === 200
+    ? Object.values(PROBES).map((userAgent) => tryGet(url.href, { userAgent, maxBytes: 0 }))
+    : [];
   const [robotsRes, llms, ...probes] = await Promise.all([
-    tryGet(`${url.origin}/robots.txt`),
-    tryGet(`${url.origin}/llms.txt`),
-    ...Object.values(PROBES).map((ua) => tryGet(url.href, ua)),
+    tryGet(`${url.origin}/robots.txt`, { maxBytes: ROBOTS_MAX_BYTES }),
+    tryGet(`${url.origin}/llms.txt`, { maxBytes: LLMS_MAX_BYTES }),
+    ...probeCalls,
   ]);
   const robots = parseRobots(robotsRes.status === 200 ? robotsRes.body : '');
   const path = url.pathname + url.search;

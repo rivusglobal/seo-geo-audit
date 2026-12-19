@@ -1,4 +1,18 @@
-import { audit } from './audit.js';
+import { audit, normalizeAuditInput } from './audit.js';
+import { checkUrl } from './net.js';
+
+export const SECURITY = {
+  'x-content-type-options': 'nosniff',
+  'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+  'referrer-policy': 'no-referrer',
+};
+
+export const NO_STORE = { ...SECURITY, 'cache-control': 'no-store' };
+
+export function validateAuditUrl(rawUrl, { blockedHosts } = {}) {
+  if (!rawUrl || rawUrl.length > 2000) throw new Error('Pass ?url= (up to 2000 characters)');
+  return checkUrl(normalizeAuditInput(rawUrl), { blockedHosts });
+}
 
 const PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,22 +55,18 @@ $('f').onsubmit = async (ev) => {
 };
 </script></body></html>`;
 
-const SECURITY = {
-  'x-content-type-options': 'nosniff',
-  'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
-  'referrer-policy': 'no-referrer',
-};
-
 export async function handle(request, transport) {
-  const { pathname, searchParams } = new URL(request.url);
-  const json = (body, status = 200) => Response.json(body, { status, headers: SECURITY });
+  const reqUrl = new URL(request.url);
+  const { pathname, searchParams } = reqUrl;
+  const json = (body, status = 200) => Response.json(body, { status, headers: NO_STORE });
   if (request.method !== 'GET') return json({ error: 'GET only' }, 405);
   if (pathname === '/') return new Response(PAGE, { headers: { ...SECURITY, 'content-type': 'text/html; charset=utf-8' } });
   if (pathname !== '/api/audit') return json({ error: 'Not found' }, 404);
+  const blockedHosts = [reqUrl.hostname];
   const url = searchParams.get('url');
-  if (!url || url.length > 2000) return json({ error: 'Pass ?url= (up to 2000 characters)' }, 400);
   try {
-    return json(await audit(url, { transport, trading: searchParams.get('trading') === '1' || undefined }));
+    validateAuditUrl(url, { blockedHosts });
+    return json(await audit(url, { transport, trading: searchParams.get('trading') === '1' || undefined, blockedHosts }));
   } catch (e) {
     return json({ error: e.message }, 400);
   }

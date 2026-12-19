@@ -1,5 +1,12 @@
 {
   "name": "seo-geo-audit",
   "main": "worker.js",
-  "compatibility_date": "2026-12-01"
+  "compatibility_date": "2026-12-01",
+  // Replace these account-unique namespace IDs before deploying, and set
+  // AUDIT_ACCEPT_UNPINNED_DNS="yes" explicitly only after reviewing README.md.
+  "ratelimits": [
+    { "name": "AUDIT_CLIENT_LIMIT", "namespace_id": "1001", "simple": { "limit": 4, "period": 60 } },
+    { "name": "AUDIT_TARGET_LIMIT", "namespace_id": "1003", "simple": { "limit": 4, "period": 60 } },
+    { "name": "AUDIT_GLOBAL_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
+  ]
 }
