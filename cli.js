@@ -2,13 +2,33 @@
 import { audit } from './src/audit.js';
 import { nodeTransport } from './src/node-transport.js';
 
+const USAGE = `Usage: seo-geo-audit <url> [--json] [--trading | --no-trading]
+       node cli.js <url> [--json] [--trading | --no-trading]
+
+Audit one public web page for SEO, GEO (AI answer engine) readiness,
+and trading/backtest research disclosures.
+
+Options:
+  --json         Output the full audit report as JSON
+  --trading      Force trading/backtest research checks
+  --no-trading   Skip trading/backtest research checks
+  -h, --help     Show this help message`;
+
 const args = process.argv.slice(2);
-const url = args.find((a) => !a.startsWith('--'));
-const unknown = args.filter((a) => a.startsWith('--') && !['--json', '--trading', '--no-trading'].includes(a));
-if (!url || unknown.length) {
-  console.error('Usage: node cli.js <url> [--json] [--trading | --no-trading]');
+if (args.includes('--help') || args.includes('-h')) {
+  console.log(USAGE);
+  process.exit(0);
+}
+const allowedFlags = new Set(['--json', '--trading', '--no-trading']);
+const flags = args.filter((a) => a.startsWith('-'));
+const positional = args.filter((a) => !a.startsWith('-'));
+const unknown = flags.filter((a) => !allowedFlags.has(a));
+const bothTrading = args.includes('--trading') && args.includes('--no-trading');
+if (positional.length !== 1 || unknown.length || bothTrading) {
+  console.error(USAGE);
   process.exit(2);
 }
+const url = positional[0];
 const trading = args.includes('--trading') ? true : args.includes('--no-trading') ? false : undefined;
 
 try {

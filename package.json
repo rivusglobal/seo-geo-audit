@@ -1,11 +1,49 @@
 {
   "name": "seo-geo-audit",
   "version": "0.1.0",
-  "private": true,
-  "description": "One-page SEO + GEO (AI answer engine) audit: CLI, web page and agent skill",
+  "description": "Audit one web page for SEO, GEO (AI answer engine) readiness, and trading/backtest research disclosures: zero-dependency CLI, local server, Cloudflare Worker, and agent skill.",
   "license": "MIT",
   "type": "module",
-  "bin": { "seo-geo-audit": "cli.js" },
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test", "start": "node serve.js" }
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rivusglobal/seo-geo-audit.git"
+  },
+  "homepage": "https://github.com/rivusglobal/seo-geo-audit#readme",
+  "bugs": {
+    "url": "https://github.com/rivusglobal/seo-geo-audit/issues"
+  },
+  "keywords": [
+    "seo",
+    "geo",
+    "generative-engine-optimization",
+    "ai-search",
+    "audit",
+    "robots-txt",
+    "cloudflare-workers",
+    "cli",
+    "agent-skill",
+    "backtest",
+    "trading-research"
+  ],
+  "bin": {
+    "seo-geo-audit": "./cli.js"
+  },
+  "files": [
+    "cli.js",
+    "serve.js",
+    "worker.js",
+    "wrangler.jsonc",
+    "src/",
+    "skills/",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.3.0"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node serve.js",
+    "audit": "node cli.js"
+  }
 }
