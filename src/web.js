@@ -22,12 +22,14 @@ const PAGE = `<!doctype html>
 :root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem}
 input[type=url],input[type=text]{width:100%;box-sizing:border-box;padding:.6rem;font:inherit}button{padding:.6rem 1.2rem;font:inherit}
 li{margin-bottom:1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid #888;padding-left:.8rem;margin:.3rem 0}p{overflow-wrap:anywhere}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #8884;font-size:.9rem}
 </style></head><body>
 <h1>SEO + GEO page audit</h1>
 <p>Give it one URL. Get a score for search engines and AI answer engines, and what to fix first.</p>
 <form id="f"><label for="u">Page URL</label><input id="u" type="text" inputmode="url" required placeholder="https://example.com/page">
 <p><label><input id="t" type="checkbox"> Force the trading-research checks</label></p><button>Audit</button></form>
 <div id="out" aria-live="polite"></div>
+<footer><p>Open-source CLI, Cloudflare Worker, and agent skill: <a href="https://github.com/rivusglobal/seo-geo-audit" rel="noopener noreferrer">github.com/rivusglobal/seo-geo-audit</a> · Built by <a href="https://rivus.global" rel="noopener noreferrer">Rivus</a>.</p></footer>
 <script>
 const $ = (id) => document.getElementById(id);
 const add = (parent, tag, text) => { const e = parent.appendChild(document.createElement(tag)); if (text !== undefined) e.textContent = text; return e; };

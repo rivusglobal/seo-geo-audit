@@ -85,7 +85,9 @@ test('blocked bots, refused user agents and noindex', async () => {
 test('API: serves the page, returns JSON, refuses internal targets and self-audits', async () => {
   const transport = site({ '/': '<h1>x</h1>' });
   const call = (path) => handle(new Request(`http://app.test${path}`), transport);
-  assert.match(await (await call('/')).text(), /SEO \+ GEO/);
+  const page = await (await call('/')).text();
+  assert.match(page, /SEO \+ GEO/);
+  assert.match(page, /href="https:\/\/github\.com\/rivusglobal\/seo-geo-audit"/);
   const ok = await call('/api/audit?url=https://example.com');
   assert.equal(ok.headers.get('cache-control'), 'no-store');
   assert.equal((await ok.json()).url, 'https://example.com/');
