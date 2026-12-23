@@ -6,7 +6,7 @@ Audit any public web page for **search engines (SEO)**, **AI answer engines (GEO
 
 Built by [Rivus](https://rivus.global) to audit quantitative trading and backtest research pages (like [rivus.global/research/](https://rivus.global/research/)) alongside general search and AI-citation visibility.
 
-> A free hosted web instance is coming soon — for now, run locally in seconds with Node.js 20.3+ or deploy your own Cloudflare Worker below.
+> Free hosted web instance: <https://seo-audit.rivus.global/>. You can also run it locally with Node.js 20.3+ or deploy your own Cloudflare Worker below.
 
 ## Quickstart
 
